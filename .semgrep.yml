@@ -1,0 +1,101 @@
+rules:
+  - id: hardcoded-credentials
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $TYPE $VAR = "...";
+          - pattern: |
+              static final String $VAR = "...";
+    pattern-inside: |
+      class $CLASS {
+        ...
+      }
+    metavariable-regex:
+      metavariable: $VAR
+      regex: '.*(PASSWORD|SECRET|KEY|TOKEN|API_KEY).*'
+    message: Hardcoded credentials detected. Use environment variables or secure vaults instead.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: CWE-798
+      owasp: A07:2021 - Identification and Authentication Failures
+
+  - id: sql-injection
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $STMT.executeQuery("..." + $INPUT + "...")
+          - pattern: |
+              $STMT.executeUpdate("..." + $INPUT + "...")
+          - pattern: |
+              $STMT.execute("..." + $INPUT + "...")
+    message: SQL injection vulnerability detected. Use prepared statements instead.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: CWE-89
+      owasp: A03:2021 - Injection
+
+  - id: command-injection
+    patterns:
+      - pattern-either:
+          - pattern: Runtime.getRuntime().exec($CMD + ...)
+          - pattern: Runtime.getRuntime().exec("..." + $INPUT + "...")
+          - pattern: new ProcessBuilder($CMD + ...).start()
+    message: Command injection vulnerability detected. Validate and sanitize user input.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: CWE-78
+      owasp: A03:2021 - Injection
+
+  - id: path-traversal
+    patterns:
+      - pattern-either:
+          - pattern: new File($BASE + $USER_INPUT)
+          - pattern: new File("..." + $USER_INPUT)
+      - pattern-not: |
+          $PATH.normalize()
+    message: Path traversal vulnerability detected. Validate and normalize file paths.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: CWE-22
+      owasp: A01:2021 - Broken Access Control
+
+  - id: weak-crypto-md5
+    pattern: MessageDigest.getInstance("MD5")
+    message: MD5 is cryptographically broken. Use SHA-256 or stronger.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: CWE-327
+      owasp: A02:2021 - Cryptographic Failures
+
+  - id: weak-crypto-des
+    patterns:
+      - pattern-either:
+          - pattern: Cipher.getInstance("DES")
+          - pattern: Cipher.getInstance("DES/...")
+    message: DES is cryptographically weak. Use AES instead.
+    languages: [java]
+    severity: ERROR
+    metadata:
+      category: security
+      cwe: CWE-327
+      owasp: A02:2021 - Cryptographic Failures
+
+  - id: weak-random
+    pattern: new Random()
+    message: java.util.Random is not cryptographically secure. Use SecureRandom instead.
+    languages: [java]
+    severity: WARNING
+    metadata:
+      category: security
+      cwe: CWE-330
+      owasp: A02:2021 - Cryptographic Failures
